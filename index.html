@@ -98,12 +98,24 @@ canvas { display: block; }
 /* ---------- Menu ---------- */
 .menu { padding-bottom: 32px; }
 .menu-hero {
-  display: flex; align-items: center; padding: 16px 18px; margin-bottom: 16px;
-  border-radius: var(--radius); background: var(--blue);
+  padding: 24px 30px; margin-bottom: 16px;
+  border-radius: var(--radius); background: var(--blue); color: #fff;
 }
-.hero-copy { padding: 10px 16px 11px; border-radius: 12px; background: var(--panel); }
 .hero-line { font-size: clamp(16px, 1.5vw, 19px); font-weight: 500; }
-.hero-credit { margin-top: 2px; font-size: 12px; color: var(--muted); }
+.hero-credit { margin-top: 2px; font-size: 12px; }
+
+.site-footer {
+  padding: 12px 0 calc(16px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+main, dialog, .site-footer {
+  -webkit-user-select: none;
+  user-select: none;
+}
 .menu-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .story-menu { display: grid; gap: 16px; }
 .menu-card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); padding: 16px 18px 18px; }
@@ -492,8 +504,7 @@ span.talk-face { background: #ecd9b8; color: #6b4a1c; }
   .mast-actions .quiet { min-height: 35px; padding-inline: 9px; font-size: 13px; }
   .help-button { padding-inline: 9px; }
   .help-label { display: none; }
-  .menu-hero { padding: 12px; }
-  .hero-copy { padding: 8px 12px 9px; }
+  .menu-hero { padding: 16px; }
   .free-record { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
   .free-record .level-text { grid-area: 1 / 1; }
   .free-record-similarity { grid-area: 1 / 2; }
@@ -545,10 +556,8 @@ span.talk-face { background: #ecd9b8; color: #6b4a1c; }
   <!-- Menu -->
   <main class="shell menu" id="menu">
     <section class="menu-hero">
-      <div class="hero-copy">
-        <p class="hero-line">來了喔？快去換制服，今天單子多得很。</p>
-        <p class="hero-credit">偉哥——有兩手印刷廠,印刷師傅</p>
-      </div>
+      <p class="hero-line">來了喔？快去換制服，今天單子多得很。</p>
+      <p class="hero-credit">偉哥——有兩手印刷廠，印刷師傅</p>
     </section>
 
     <a class="quiet menu-shortcut" href="#free-mode">直接玩自由調色 <span aria-hidden="true">↓</span></a>
@@ -708,6 +717,10 @@ span.talk-face { background: #ecd9b8; color: #6b4a1c; }
       </div>
     </section>
   </main>
+
+  <footer class="shell site-footer">
+    <p id="site-credit" class="site-credit">© 2026 Kanekoe (Gouzei). All rights reserved.</p>
+  </footer>
 
   <div id="floating-knife" class="floating-knife" hidden aria-hidden="true"><span class="spatula"><i class="blade"></i><i class="handle"></i><i class="dab"></i></span></div>
 
@@ -3469,7 +3482,6 @@ span.talk-face { background: #ecd9b8; color: #6b4a1c; }
       node.addEventListener("pointerup", potUp);
       node.addEventListener("pointercancel", cancelGesture);
       node.addEventListener("lostpointercapture", cancelGesture);
-      node.addEventListener("contextmenu", event => event.preventDefault());
       node.addEventListener("click", event => {
         if (event.detail === 0) addInk(id, null);
       });
@@ -4271,7 +4283,6 @@ span.talk-face { background: #ecd9b8; color: #6b4a1c; }
   canvas.addEventListener("pointercancel", cancelGesture);
   canvas.addEventListener("lostpointercapture", cancelGesture);
   canvas.addEventListener("keydown", boardKey);
-  canvas.addEventListener("contextmenu", event => event.preventDefault());
 
   el["scale-breakdown"].open = !compact.matches;
   compact.addEventListener("change", event => {
@@ -4379,6 +4390,58 @@ span.talk-face { background: #ecd9b8; color: #6b4a1c; }
   labelSavedOrders();
   showMenu();
 })();
+  </script>
+  <script>
+/* ──────────────────────────────────────────────────────────────
+   版權駐腳年份：自動跟著時間走，不用每年逐頁手改。
+
+   ・GitHub Pages 是靜態寄存，沒有伺服器端可以產生年份，
+     所以年份取自瀏覽器時鐘，並固定用香港時區（UTC+8）換算，
+     令全世界的訪客都在香港時間 1 月 1 日 00:00 一齊轉年。
+   ・訪客電腦時鐘出錯時，不會顯示比 FLOOR_YEAR 更早的年份。
+   ・此檔要放在 <p id="site-credit"> 之後、拆字上色之前執行。
+   ────────────────────────────────────────────────────────────── */
+(function () {
+  'use strict';
+
+  var FLOOR_YEAR = 2026;   /* 下限：網站現有年份，避免訪客時鐘出錯時倒退 */
+
+  var host = document.getElementById('site-credit');
+  if (!host) return;
+
+  var year = 0;
+
+  try {
+    year = parseInt(new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Hong_Kong',
+      year: 'numeric'
+    }).format(new Date()), 10);
+  } catch (e) {}
+
+  if (!year || isNaN(year)) {
+    /* 後備：以 UTC 手算 +8 時區 */
+    var hk = new Date(Date.now() + (8 * 60 + new Date().getTimezoneOffset()) * 60000);
+    year = hk.getFullYear();
+  }
+
+  if (!(year >= FLOOR_YEAR)) year = FLOOR_YEAR;
+
+  var text = host.textContent || '';
+  var next = text.replace(/(?:19|20)\d{2}/, String(year));
+  if (next !== text) host.textContent = next;
+})();
+
+document.addEventListener("contextmenu", event => event.preventDefault(), true);
+document.addEventListener("copy", event => event.preventDefault(), true);
+document.addEventListener("keydown", event => {
+  const key = event.key.toLowerCase();
+  const developerKey = ["i", "j", "c"].includes(key) || ["KeyI", "KeyJ", "KeyC"].includes(event.code);
+  const developerChord = (event.ctrlKey && event.shiftKey) || (event.metaKey && event.altKey);
+  if (key === "f12" || event.code === "F12" || (developerKey && developerChord)) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+}, true);
   </script>
 </body>
 </html>
